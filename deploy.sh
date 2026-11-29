@@ -1,30 +1,44 @@
 #!/bin/bash
-# Deploy script for GuestHouse-Ivanovka on Hetzner VPS
-# Usage: ./deploy.sh
+# Ручной деплой GuestHouse-Ivanovka.
+# ВАЖНО: на сервере используется /opt/deploy-guesthouse.sh (его вызывает GitHub Actions).
+# Этот скрипт — безопасный эквивалент: сохраняет production .env и перезапускает PM2 с новым конфигом.
+set -euo pipefail
 
-set -e
+REPO_DIR=/opt/guesthouse
+ENV_FILE=/opt/guesthouse.env
 
-echo "🚀 Starting deployment..."
+echo "🚀 Deploy started: $(date -u)"
 
-# Pull latest code
-echo "📦 Pulling latest code from git..."
-git pull origin main
+cd "$REPO_DIR"
 
-# Install dependencies
-echo "📥 Installing dependencies..."
+# 1. Сохранить текущий .env (на случай, если /opt/guesthouse.env недоступен)
+if [ -f .env ]; then
+  cp -a .env /tmp/guesthouse.env.current
+  echo "  .env -> /tmp/guesthouse.env.current"
+fi
+
+# 2. Обновить код
+git fetch origin main
+git reset --hard origin/main
+
+# 3. Восстановить production .env (в репозитории его больше нет)
+if [ -f "$ENV_FILE" ]; then
+  cp -a "$ENV_FILE" .env
+elif [ -f /tmp/guesthouse.env.current ]; then
+  cp -a /tmp/guesthouse.env.current .env
+else
+  echo "❌ Не найден $ENV_FILE — деплой остановлен" >&2
+  exit 1
+fi
+chmod 600 .env
+
+# 4. Сборка
 npm ci
-
-# Build the application
-echo "🔨 Building the application..."
 npm run build
 
-# Restart PM2 process
-echo "🔄 Restarting PM2 process..."
-pm2 restart guesthouse || pm2 start ecosystem.config.js
-
-# Save PM2 process list for auto-restart on reboot
+# 5. Перезапуск (startOrReload применяет новые args/env из ecosystem.config.js)
+pm2 startOrReload ecosystem.config.js --update-env || pm2 restart guesthouse
 pm2 save
 
-echo "✅ Deployment complete!"
-echo "📊 PM2 Status:"
+echo "✅ Deploy done: $(date -u)"
 pm2 status guesthouse

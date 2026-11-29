@@ -2,7 +2,7 @@ module.exports = {
   apps: [{
     name: 'guesthouse',
     script: 'node_modules/.bin/next',
-    args: 'start',
+    args: 'start -H 127.0.0.1 -p 3000',
     env: {
       NODE_ENV: 'production',
       PORT: 3000,

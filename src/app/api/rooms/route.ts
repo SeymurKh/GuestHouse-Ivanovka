@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { mapRoomRow, generateId, stringifyJsonField } from '@/lib/schema'
 import { withAdminAuth, validateInput, sanitize, isValidId } from '@/lib/middleware'
+import { revalidatePath } from 'next/cache'
 
 // Helper to normalize JSON-compatible room fields
 function normalizeJsonField(value: unknown) {
@@ -68,6 +69,7 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
     })
 
     const row = db.prepare('SELECT * FROM Room WHERE id = ?').get(id) as Record<string, unknown>
+    revalidatePath('/')
     return NextResponse.json(mapRoomRow(row), { status: 201 })
   } catch (error) {
     console.error('[Room Create Error]', error instanceof Error ? error.message : 'Unknown error')
@@ -138,6 +140,7 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
 
     const sql = `UPDATE Room SET ${setClauses.join(', ')} WHERE id = @id`
     db.prepare(sql).run(params)
+    revalidatePath('/')
 
     const row = db.prepare('SELECT * FROM Room WHERE id = ?').get(id) as Record<string, unknown>
     return NextResponse.json(mapRoomRow(row))
@@ -163,6 +166,7 @@ export const DELETE = withAdminAuth(async (request: NextRequest) => {
     }
 
     db.prepare("UPDATE Room SET isAvailable = 0, updatedAt = datetime('now') WHERE id = ?").run(id)
+    revalidatePath('/')
 
     const row = db.prepare('SELECT * FROM Room WHERE id = ?').get(id) as Record<string, unknown>
     return NextResponse.json(mapRoomRow(row))

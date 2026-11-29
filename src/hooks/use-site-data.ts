@@ -1,48 +1,60 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { Room, Review, RoomImage, GalleryImage } from '@/types'
+import { Room, Review, RoomImage, GalleryImage, SiteData } from '@/types'
 import { parseImages } from '@/lib/parse'
 import { demoRooms, demoReviews, demoSettings } from '@/lib/demo-data'
 import { galleryImages as demoGalleryImages } from '@/lib/content-manifest'
 
 const DEFAULT_INSTAGRAM_URL = 'https://www.instagram.com/roomguesthouses/'
 
-interface SiteSettings {
-  phone: string
-  email: string
-  address: string
-  instagram: string
+// Deterministic hash-based ordering: identical on the server and the client,
+// so the hero slider order matches during hydration.
+function hashString(value: string): number {
+  let hash = 2166136261
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
 }
 
-export function useSiteData() {
-  const [rooms, setRooms] = useState<Room[]>([])
-  const [reviews, setReviews] = useState<Review[]>([])
-  const [phone, setPhone] = useState('+994508080069')
-  const [email, setEmail] = useState('roomcommunityofficial@gmail.com')
-  const [address, setAddress] = useState('')
-  const [instagram, setInstagram] = useState(DEFAULT_INSTAGRAM_URL)
-  const [gallery, setGallery] = useState<string[]>([])
-  const [loading, setLoading] = useState(true)
+function deterministicShuffle<T>(items: T[], keyOf: (item: T) => string): T[] {
+  return [...items].sort((a, b) => hashString(keyOf(a)) - hashString(keyOf(b)))
+}
 
-  // Hero slider: 5 random photos from each room, shuffled together (10 total)
+// Accepts server-rendered data (SiteData). When omitted (demo mode / legacy usage),
+// falls back to client-side fetching as before.
+export function useSiteData(initial?: SiteData) {
+  const [rooms, setRooms] = useState<Room[]>(initial?.rooms ?? [])
+  const [reviews, setReviews] = useState<Review[]>(initial?.reviews ?? [])
+  const [phone, setPhone] = useState(initial?.settings.phone || '+994508080069')
+  const [email, setEmail] = useState(initial?.settings.email || 'roomcommunityofficial@gmail.com')
+  const [address, setAddress] = useState(initial?.settings.address ?? '')
+  const [instagram, setInstagram] = useState(initial?.settings.instagram || DEFAULT_INSTAGRAM_URL)
+  const [gallery, setGallery] = useState<string[]>(initial?.gallery ?? [])
+  const [loading, setLoading] = useState(!initial)
+
+  // Hero slider: 5 photos from each room, deterministically shuffled together (10 total)
   const allRoomImages: RoomImage[] = useMemo(() => {
-    const shuffled = <T,>(arr: T[]): T[] => [...arr].sort(() => Math.random() - 0.5)
-
     const picked = rooms.flatMap((room) =>
-      shuffled(parseImages(room.images)).slice(0, 5).map((img) => ({
-        image: img,
-        roomName: room.name,
-        price: room.price,
-        capacity: room.capacity,
-        roomId: room.id,
-      }))
+      deterministicShuffle(parseImages(room.images), (img) => `${room.id}:${img}`)
+        .slice(0, 5)
+        .map((img) => ({
+          image: img,
+          roomName: room.name,
+          price: room.price,
+          capacity: room.capacity,
+          roomId: room.id,
+        }))
     )
-    return shuffled(picked)
+    return deterministicShuffle(picked, (item) => `${item.roomId}:${item.image}`)
   }, [rooms])
 
-  // Initialize data
+  // Initialize data (skipped when the server already provided it)
   useEffect(() => {
+    if (initial) return
+
     async function loadData() {
       // Demo mode: use static data (for Vercel deployment without database)
       if (process.env.NEXT_PUBLIC_DEMO_MODE === 'true') {
@@ -96,7 +108,7 @@ export function useSiteData() {
       }
     }
     loadData()
-  }, [])
+  }, [initial])
 
   const refreshReviews = async () => {
     try {
@@ -155,5 +167,4 @@ export function useSiteData() {
   }
 }
 
-// Export Settings type for reuse
-export type { SiteSettings }
+export type { SiteSettingsData } from '@/types'

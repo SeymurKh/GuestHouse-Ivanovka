@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { mapGalleryImageRow, generateId } from '@/lib/schema'
 import { withAdminAuth, isValidId } from '@/lib/middleware'
+import { revalidatePath } from 'next/cache'
 import { existsSync } from 'fs'
 import { unlink } from 'fs/promises'
 import path from 'path'
@@ -56,6 +57,7 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
     ).run({ id, url, sortOrder: nextOrder })
 
     const row = db.prepare('SELECT * FROM GalleryImage WHERE id = ?').get(id) as Record<string, unknown>
+    revalidatePath('/')
     return NextResponse.json(mapGalleryImageRow(row), { status: 201 })
   } catch (error) {
     console.error('[Gallery Create Error]', error instanceof Error ? error.message : 'Unknown error')
@@ -88,6 +90,7 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
 
     updateAll(items)
 
+    revalidatePath('/')
     const rows = db
       .prepare('SELECT * FROM GalleryImage ORDER BY sortOrder ASC, createdAt ASC')
       .all() as Record<string, unknown>[]
@@ -130,6 +133,7 @@ export const DELETE = withAdminAuth(async (request: NextRequest) => {
       }
     }
 
+    revalidatePath('/')
     return NextResponse.json({ success: true, message: 'Фото удалено' })
   } catch (error) {
     console.error('[Gallery Delete Error]', error instanceof Error ? error.message : 'Unknown error')

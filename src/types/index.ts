@@ -41,3 +41,20 @@ export interface RoomImage {
   capacity: number
   roomId: string
 }
+
+// Site settings as rendered by the UI (address is a localized JSON string)
+export interface SiteSettingsData {
+  phone: string
+  email: string
+  address: string
+  instagram: string
+}
+
+// Full content payload rendered on the server and handed to the client page
+export interface SiteData {
+  rooms: Room[]
+  reviews: Review[]
+  settings: SiteSettingsData
+  gallery: string[]
+}
+

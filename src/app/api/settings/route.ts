@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { mapSettingsRow, generateId } from '@/lib/schema'
 import { withAdminAuth, sanitize } from '@/lib/middleware'
+import { revalidatePath } from 'next/cache'
 import { createLocalizedString } from '@/lib/localize'
 
 // Normalize address to a localized JSON string.
@@ -90,6 +91,7 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
       row = db.prepare('SELECT * FROM SiteSettings WHERE id = ?').get(id) as Record<string, unknown>
     }
 
+    revalidatePath('/')
     return NextResponse.json(mapSettingsRow(row))
   } catch (error) {
     console.error('[Settings Update Error]', error instanceof Error ? error.message : 'Unknown error')

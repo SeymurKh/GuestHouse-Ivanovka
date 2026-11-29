@@ -12,23 +12,25 @@ const montserrat = Montserrat({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "ROOM Guest Houses | Отдых в горах Азербайджана",
+  title: {
+    default: "ROOM Guest Houses — гостевые дома в Ивановке, Исмаиллы",
+    template: "%s | ROOM Guest Houses",
+  },
   description:
-    "Уютные гостевые дома в Исмаиллы. Отдых в окружении величественных гор и густых лесов. Бронирование домов, семейный отдых, романтические getaway.",
+    "Гостевые дома ROOM в посёлке Ивановка (Исмаиллы, Азербайджан): бассейн, сауна, джакузи, терраса, завтрак и парковка. Приватная территория, бронирование онлайн и по WhatsApp.",
   keywords: [
-    "Исмаиллы",
-    "Азербайджан",
-    "гостевые дома",
-    "отдых в горах",
-    "бронирование",
-    "туризм",
-    "природа",
-    "Ивановка",
+    "гостевой дом Ивановка",
+    "гостевые дома Исмаиллы",
+    "снять дом Исмаиллы",
+    "дом с бассейном Исмаиллы",
+    "отдых в горах Азербайджана",
+    "ROOM Guest Houses",
+    "İvanovka qonaq evi",
+    "İsmayıllı qonaq evi",
+    "guest house Ivanovka",
+    "Ismayilli guest house",
   ],
   authors: [{ name: "ROOM Guest Houses" }],
-  icons: {
-    icon: "/vacationhomelogo.png",
-  },
   alternates: {
     canonical: "/",
   },
@@ -37,9 +39,9 @@ export const metadata: Metadata = {
     follow: true,
   },
   openGraph: {
-    title: "ROOM Guest Houses | Отдых в горах Азербайджана",
+    title: "ROOM Guest Houses — гостевые дома в Ивановке, Исмаиллы",
     description:
-      "Уютные гостевые дома в Исмаиллы. Отдых в окружении величественных гор и густых лесов.",
+      "Бассейн, сауна, джакузи, терраса и завтрак. Приватная территория в посёлке Ивановка (Исмаиллы).",
     type: "website",
     url: SITE_URL,
     siteName: "ROOM Guest Houses",
@@ -47,9 +49,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "ROOM Guest Houses | Отдых в горах Азербайджана",
+    title: "ROOM Guest Houses — гостевые дома в Ивановке, Исмаиллы",
     description:
-      "Уютные гостевые дома в Исмаиллы. Отдых в окружении величественных гор и густых лесов.",
+      "Бассейн, сауна, джакузи, терраса и завтрак. Приватная территория в посёлке Ивановка (Исмаиллы).",
   },
 };
 

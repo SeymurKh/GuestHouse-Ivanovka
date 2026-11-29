@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { mapReviewRow, generateId } from '@/lib/schema'
 import { withAdminAuth, validateInput, sanitize, sanitizeBoolean, getAuthTokenFromRequest, verifyAdminToken, isValidId } from '@/lib/middleware'
+import { revalidatePath } from 'next/cache'
 
 // GET - получить одобренные отзывы (или все для админа)
 export async function GET(request: NextRequest) {
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest) {
     })
 
     const row = db.prepare('SELECT * FROM Review WHERE id = ?').get(id) as Record<string, unknown>
+    revalidatePath('/')
     return NextResponse.json(mapReviewRow(row), { status: 201 })
   } catch (error) {
     console.error('[Review Create Error]', error instanceof Error ? error.message : 'Unknown error')
@@ -109,6 +111,7 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
 
     const sql = `UPDATE Review SET ${setClauses.join(', ')} WHERE id = @id`
     db.prepare(sql).run(params)
+    revalidatePath('/')
 
     const row = db.prepare('SELECT * FROM Review WHERE id = ?').get(id) as Record<string, unknown>
     return NextResponse.json(mapReviewRow(row))
@@ -134,6 +137,7 @@ export const DELETE = withAdminAuth(async (request: NextRequest) => {
     }
 
     db.prepare('DELETE FROM Review WHERE id = ?').run(id)
+    revalidatePath('/')
 
     return NextResponse.json({ success: true, message: 'Отзыв удален' })
   } catch (error) {
