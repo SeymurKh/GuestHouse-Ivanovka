@@ -35,11 +35,11 @@ export function useSiteData(initial?: SiteData) {
   const [gallery, setGallery] = useState<string[]>(initial?.gallery ?? [])
   const [loading, setLoading] = useState(!initial)
 
-  // Hero slider: 5 photos from each room, deterministically shuffled together (10 total)
+  // Hero slider: 3 photos from each room, deterministically shuffled together (6 total)
   const allRoomImages: RoomImage[] = useMemo(() => {
     const picked = rooms.flatMap((room) =>
       deterministicShuffle(parseImages(room.images), (img) => `${room.id}:${img}`)
-        .slice(0, 5)
+        .slice(0, 3)
         .map((img) => ({
           image: img,
           roomName: room.name,

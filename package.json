@@ -11,7 +11,9 @@
     "test:watch": "vitest",
     "export-demo": "node scripts/export-demo.mjs",
     "sync-content": "node scripts/sync-content.mjs",
-    "seed-translations": "node scripts/seed-translations.mjs"
+    "seed-translations": "node scripts/seed-translations.mjs",
+    "optimize-images": "node scripts/optimize-images.mjs",
+    "warm-images": "node scripts/warm-images.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.14",

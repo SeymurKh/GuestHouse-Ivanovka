@@ -10,6 +10,17 @@ const INTERVAL_MS = 8000
 // Uses next/image so photos are served resized + compressed (the originals are ~1 MB each).
 export function BackgroundSlideshow() {
   const [active, setActive] = useState(0)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const onLoad = () => setReady(true)
+    if (document.readyState === 'complete') {
+      const id = window.setTimeout(onLoad, 0)
+      return () => window.clearTimeout(id)
+    }
+    window.addEventListener('load', onLoad)
+    return () => window.removeEventListener('load', onLoad)
+  }, [])
 
   useEffect(() => {
     if (bgImages.length <= 1) return
@@ -23,23 +34,27 @@ export function BackgroundSlideshow() {
 
   return (
     <div aria-hidden className="fixed -inset-5 z-0">
-      {bgImages.map((src, idx) => (
-        <div
-          key={src}
-          className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
-          style={{ opacity: idx === active ? 1 : 0 }}
-        >
-          <Image
-            src={src}
-            alt=""
-            fill
-            sizes="100vw"
-            priority={idx === 0}
-            loading={idx === 0 ? 'eager' : 'lazy'}
-            className="object-cover"
-          />
-        </div>
-      ))}
+      {bgImages.map((src, idx) => {
+        // Only the first background competes with LCP; the rest load after the page is ready
+        if (idx > 0 && !ready) return null
+        return (
+          <div
+            key={src}
+            className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
+            style={{ opacity: idx === active ? 1 : 0 }}
+          >
+            <Image
+              src={src}
+              alt=""
+              fill
+              sizes="100vw"
+              priority={idx === 0}
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              className="object-cover"
+            />
+          </div>
+        )
+      })}
     </div>
   )
 }

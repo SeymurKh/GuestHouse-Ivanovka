@@ -1,0 +1,66 @@
+// Прогрев оптимизатора Next для всех фото (ширины 640/1080/1920).
+// Запускается после деплоя, чтобы посетители сразу получали кэшированные WebP.
+//   node scripts/warm-images.mjs                       (http://127.0.0.1:3000)
+//   node scripts/warm-images.mjs --base=https://roomguesthouse.com
+
+import Database from 'better-sqlite3'
+import { readdirSync } from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const baseArg = process.argv.find((arg) => arg.startsWith('--base='))
+const base = (baseArg ? baseArg.split('=')[1] : 'http://127.0.0.1:3000').replace(/\/$/, '')
+const widths = [640, 1080, 1920]
+const concurrency = 4
+
+const urls = new Set()
+
+try {
+  const db = new Database(path.join(root, 'data', 'guesthouse.db'), { readonly: true })
+  for (const row of db.prepare('SELECT images FROM Room WHERE isAvailable = 1').all()) {
+    try {
+      for (const src of JSON.parse(row.images)) urls.add(src)
+    } catch {
+      // ignore malformed rows
+    }
+  }
+  for (const row of db.prepare('SELECT url FROM GalleryImage').all()) urls.add(row.url)
+  db.close()
+} catch (error) {
+  console.warn('DB недоступна, прогреваю только фоны:', error instanceof Error ? error.message : error)
+}
+
+try {
+  for (const file of readdirSync(path.join(root, 'public', 'images', 'bg'))) {
+    urls.add(`/images/bg/${file}`)
+  }
+} catch {
+  // no bg folder
+}
+
+const queue = [...urls].flatMap((src) => widths.map((w) => ({ src, w })))
+let ok = 0
+let failed = 0
+
+async function worker() {
+  while (queue.length > 0) {
+    const job = queue.shift()
+    if (!job) return
+    const url = `${base}/_next/image?url=${encodeURIComponent(job.src)}&w=${job.w}&q=75`
+    try {
+      const res = await fetch(url, { headers: { accept: 'image/webp' } })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      await res.arrayBuffer()
+      ok += 1
+    } catch (error) {
+      failed += 1
+      console.warn('fail', job.src, job.w, error instanceof Error ? error.message : error)
+    }
+  }
+}
+
+console.log(`warm: ${queue.length} requests (${urls.size} images × ${widths.length} widths)`)
+await Promise.all(Array.from({ length: concurrency }, () => worker()))
+console.log(`warm done: ${ok} ok, ${failed} failed`)
+process.exit(failed > 0 ? 1 : 0)

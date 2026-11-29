@@ -17,7 +17,10 @@ const nextConfig: NextConfig = {
     ]
   },
   images: {
-    formats: ['image/avif', 'image/webp'],
+    // AVIF is 2-6x slower to generate on the VPS; WebP is visually comparable here
+    formats: ['image/webp'],
+    minimumCacheTTL: 2592000,
+    deviceSizes: [640, 1080, 1920],
     remotePatterns: [
       {
         protocol: 'https',

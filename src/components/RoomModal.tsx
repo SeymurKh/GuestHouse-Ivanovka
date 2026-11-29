@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { useState } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import { parseImages, parseLocalizedAmenities, parseLocalizedAdvantages } from '
 import { useLanguage } from '@/lib/LanguageContext'
 import { getLocalizedValue } from '@/lib/localize'
 import { getAmenityIcon } from '@/lib/icons'
+import { ImageLightbox } from './ImageLightbox'
 
 interface RoomModalProps {
   room: Room | null
@@ -24,7 +26,8 @@ interface RoomModalProps {
 
 export function RoomModal({ room, open, onOpenChange, phone, currentImageIndex, setCurrentImageIndex }: RoomModalProps) {
   const { t, lang } = useLanguage()
-  
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+
   if (!room || !open) return null
 
   // Get localized values
@@ -45,7 +48,14 @@ export function RoomModal({ room, open, onOpenChange, phone, currentImageIndex, 
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setLightboxIndex(null)
+          onOpenChange(isOpen)
+        }}
+      >
       <DialogContent className="sm:max-w-[85vw] lg:max-w-[70vw] max-h-[85vh] overflow-y-auto overflow-x-hidden bg-[#F7E9D7]">
         {/* Header - with extra right padding to avoid close button */}
         <DialogHeader className="pb-2 sm:pb-3 border-b gap-0.5 sm:gap-1">
@@ -90,7 +100,10 @@ export function RoomModal({ room, open, onOpenChange, phone, currentImageIndex, 
           {/* LEFT COLUMN - GALLERY */}
           <div className="space-y-2 sm:space-y-3">
             {/* Main Image - Fixed Size */}
-            <div className="relative w-full h-[280px] sm:h-[400px] lg:h-[450px] rounded-xl overflow-hidden bg-muted">
+            <div
+              className="relative w-full h-[280px] sm:h-[400px] lg:h-[450px] rounded-xl overflow-hidden bg-muted cursor-zoom-in"
+              onClick={() => setLightboxIndex(currentImageIndex)}
+            >
               <Image 
                 src={images[currentImageIndex] || '/images/hero-bg.jpg'} 
                 alt={roomName} 
@@ -104,13 +117,13 @@ export function RoomModal({ room, open, onOpenChange, phone, currentImageIndex, 
               {images.length > 1 && (
                 <>
                   <button 
-                    onClick={prevImage}
+                    onClick={(event) => { event.stopPropagation(); prevImage() }}
                     className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-black/50 hover:bg-black/70 rounded-full flex items-center justify-center text-white transition-colors"
                   >
                     <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
                   </button>
                   <button 
-                    onClick={nextImage}
+                    onClick={(event) => { event.stopPropagation(); nextImage() }}
                     className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 bg-black/50 hover:bg-black/70 rounded-full flex items-center justify-center text-white transition-colors"
                   >
                     <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -127,15 +140,23 @@ export function RoomModal({ room, open, onOpenChange, phone, currentImageIndex, 
             {/* Thumbnails - All images in grid rows (hidden on mobile to save space) */}
             {images.length > 1 && (
               <div className="hidden sm:grid grid-cols-5 gap-1.5 sm:gap-2">
-                {images.map((img: string, idx: number) => (
-                  <button 
-                    key={idx} 
-                    onClick={() => setCurrentImageIndex(idx)} 
-                    className={`relative w-full aspect-[4/3] rounded-lg overflow-hidden border-2 transition-all ${idx === currentImageIndex ? 'border-primary ring-2 ring-primary/30' : 'border-transparent hover:border-muted-foreground/30'}`}
-                  >
-                    <Image src={img} alt="" fill sizes="100px" className="object-cover" />
-                  </button>
-                ))}
+                {images.slice(0, 9).map((img: string, idx: number) => {
+                  const isMore = idx === 8 && images.length > 9
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => (isMore ? setLightboxIndex(9) : setCurrentImageIndex(idx))}
+                      className={`relative w-full aspect-[4/3] rounded-lg overflow-hidden border-2 transition-all ${idx === currentImageIndex ? 'border-primary ring-2 ring-primary/30' : 'border-transparent hover:border-muted-foreground/30'}`}
+                    >
+                      <Image src={img} alt="" fill sizes="100px" className="object-cover" />
+                      {isMore && (
+                        <span className="absolute inset-0 bg-black/60 text-white text-sm flex items-center justify-center">
+                          +{images.length - 9}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
               </div>
             )}
           </div>
@@ -206,6 +227,14 @@ export function RoomModal({ room, open, onOpenChange, phone, currentImageIndex, 
           </div>
         </div>
       </DialogContent>
-    </Dialog>
+      </Dialog>
+
+      <ImageLightbox
+        images={images}
+        index={lightboxIndex}
+        onIndexChange={setLightboxIndex}
+        title={roomName}
+      />
+    </>
   )
 }

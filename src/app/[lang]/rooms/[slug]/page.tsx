@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { RoomGallery } from '@/components/RoomGallery'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -131,20 +131,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
           </span>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-3 gap-2">
-          {images.slice(0, 6).map((src, index) => (
-            <div key={src} className="relative h-40 md:h-56 overflow-hidden rounded-xl">
-              <Image
-                src={src}
-                alt={`${name} — ${index + 1}`}
-                fill
-                sizes="(max-width: 768px) 50vw, 33vw"
-                className="object-cover"
-                priority={index === 0}
-              />
-            </div>
-          ))}
-        </div>
+        <RoomGallery images={images} name={name} />
 
         <div className="mt-8 flex flex-col sm:flex-row gap-3">
           <a
