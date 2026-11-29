@@ -12,7 +12,25 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const baseArg = process.argv.find((arg) => arg.startsWith('--base='))
 const base = (baseArg ? baseArg.split('=')[1] : 'http://127.0.0.1:3000').replace(/\/$/, '')
 const widths = [640, 1080, 1920]
-const concurrency = 4
+const concurrency = 3
+
+async function fetchOnce(url) {
+  const res = await fetch(url, { headers: { accept: 'image/webp' } })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  await res.arrayBuffer()
+}
+
+async function fetchWithRetry(url, attempts = 3) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      await fetchOnce(url)
+      return
+    } catch (error) {
+      if (attempt === attempts) throw error
+      await new Promise((resolve) => setTimeout(resolve, 300 * attempt))
+    }
+  }
+}
 
 const urls = new Set()
 
@@ -49,9 +67,7 @@ async function worker() {
     if (!job) return
     const url = `${base}/_next/image?url=${encodeURIComponent(job.src)}&w=${job.w}&q=75`
     try {
-      const res = await fetch(url, { headers: { accept: 'image/webp' } })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      await res.arrayBuffer()
+      await fetchWithRetry(url)
       ok += 1
     } catch (error) {
       failed += 1
