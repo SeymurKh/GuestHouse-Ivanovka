@@ -137,6 +137,8 @@ npm run dev
 | `npm run export-demo` | Экспорт SQLite → `demo-data.ts` |
 | `npm run sync-content` | Синк фото из `content/` + манифест |
 | `npm run seed-translations -- --apply` | Заполнить AZ/EN переводы контента в БД (после — `npm run build` или дождаться ISR 5 мин) |
+| `npm run optimize-images -- --apply` | Пересжать оригиналы фото (max 1920px, mozjpeg q78) |
+| `npm run warm-images` | Прогреть кэш `/_next/image` (640/1080/1920) для всех фото |
 | `node scripts/smoke-test.mjs [baseUrl]` | Smoke-тест API |
 
 ---
