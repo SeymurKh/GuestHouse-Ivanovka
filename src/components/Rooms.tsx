@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Users, ArrowRight } from 'lucide-react'
@@ -78,10 +79,14 @@ export function Rooms({ rooms, onRoomClick }: RoomsProps) {
                         </Badge>
                       ))}
                     </div>
-                    <div className="flex items-center justify-center gap-2 text-primary font-medium mt-1 pt-1 border-t">
+                    <Link
+                      href={`/rooms/${room.slug ?? room.id}`}
+                      onClick={(event) => event.stopPropagation()}
+                      className="flex items-center justify-center gap-2 text-primary font-medium mt-1 pt-1 border-t"
+                    >
                       {t.rooms.details}
                       <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                    </div>
+                    </Link>
                   </CardContent>
                 </div>
               </Card>

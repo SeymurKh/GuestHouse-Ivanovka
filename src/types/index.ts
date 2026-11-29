@@ -15,6 +15,7 @@ export interface Room {
   amenities: JsonArrayOrObject
   images: string[]
   bookingUrl: string
+  slug?: string
   isAvailable: boolean
 }
 

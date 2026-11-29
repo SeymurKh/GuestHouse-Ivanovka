@@ -3,6 +3,8 @@ import { db } from '@/lib/db'
 import { mapRoomRow, generateId, stringifyJsonField } from '@/lib/schema'
 import { withAdminAuth, validateInput, sanitize, isValidId } from '@/lib/middleware'
 import { revalidatePath } from 'next/cache'
+import { getLocalizedValue } from '@/lib/localize'
+import { slugifyName, uniqueSlug } from '@/lib/slug'
 
 // Helper to normalize JSON-compatible room fields
 function normalizeJsonField(value: unknown) {
@@ -49,9 +51,16 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
     }
 
     const id = generateId()
+    const displayName = getLocalizedValue(name, 'ru', String(name ?? ''))
+    const takenSlugs = new Set(
+      (db.prepare('SELECT slug FROM Room').all() as { slug: string }[])
+        .map((row) => row.slug)
+        .filter(Boolean)
+    )
+    const slug = uniqueSlug(slugifyName(displayName) || `room-${id.slice(-6)}`, takenSlugs)
     const stmt = db.prepare(`
-      INSERT INTO Room (id, name, description, conditions, advantages, price, capacity, amenities, images, bookingUrl, isAvailable)
-      VALUES (@id, @name, @description, @conditions, @advantages, @price, @capacity, @amenities, @images, @bookingUrl, @isAvailable)
+      INSERT INTO Room (id, name, description, conditions, advantages, price, capacity, amenities, images, bookingUrl, slug, isAvailable)
+      VALUES (@id, @name, @description, @conditions, @advantages, @price, @capacity, @amenities, @images, @bookingUrl, @slug, @isAvailable)
     `)
 
     stmt.run({
@@ -65,11 +74,14 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
       amenities: stringifyJsonField(normalizeJsonField(amenities)),
       images: stringifyJsonField(normalizeJsonField(images)),
       bookingUrl: sanitize.text(bookingUrl || ''),
+      slug,
       isAvailable: 1,
     })
 
     const row = db.prepare('SELECT * FROM Room WHERE id = ?').get(id) as Record<string, unknown>
     revalidatePath('/')
+    revalidatePath('/rooms/[slug]', 'page')
+    revalidatePath('/sitemap.xml')
     return NextResponse.json(mapRoomRow(row), { status: 201 })
   } catch (error) {
     console.error('[Room Create Error]', error instanceof Error ? error.message : 'Unknown error')
@@ -141,6 +153,8 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
     const sql = `UPDATE Room SET ${setClauses.join(', ')} WHERE id = @id`
     db.prepare(sql).run(params)
     revalidatePath('/')
+    revalidatePath('/rooms/[slug]', 'page')
+    revalidatePath('/sitemap.xml')
 
     const row = db.prepare('SELECT * FROM Room WHERE id = ?').get(id) as Record<string, unknown>
     return NextResponse.json(mapRoomRow(row))
@@ -167,6 +181,8 @@ export const DELETE = withAdminAuth(async (request: NextRequest) => {
 
     db.prepare("UPDATE Room SET isAvailable = 0, updatedAt = datetime('now') WHERE id = ?").run(id)
     revalidatePath('/')
+    revalidatePath('/rooms/[slug]', 'page')
+    revalidatePath('/sitemap.xml')
 
     const row = db.prepare('SELECT * FROM Room WHERE id = ?').get(id) as Record<string, unknown>
     return NextResponse.json(mapRoomRow(row))

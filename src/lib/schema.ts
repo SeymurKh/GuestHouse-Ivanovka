@@ -3,6 +3,7 @@ import Database from 'better-sqlite3'
 import path from 'path'
 import { mkdirSync } from 'fs'
 import { galleryImages } from './content-manifest'
+import { slugifyName } from './slug'
 
 const DB_DIR = path.join(process.cwd(), 'data')
 const DB_PATH = path.join(DB_DIR, 'guesthouse.db')
@@ -32,6 +33,44 @@ function seedGallery(db: Database.Database) {
   insertAll(galleryImages)
 }
 
+// Localized room name -> plain RU string (used for slug generation)
+function displayName(name: string): string {
+  try {
+    const parsed = JSON.parse(name)
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const value = parsed.ru || parsed.en || parsed.az
+      if (typeof value === 'string') return value
+    }
+  } catch {
+    // Legacy plain string
+  }
+  return name
+}
+
+// Fill empty slugs once, so every room has a stable readable URL (/rooms/<slug>).
+function backfillSlugs(db: Database.Database) {
+  const rows = db.prepare('SELECT id, name, slug FROM Room').all() as {
+    id: string
+    name: string
+    slug: string
+  }[]
+
+  const taken = new Set(rows.map((row) => row.slug).filter(Boolean))
+
+  for (const row of rows) {
+    if (row.slug) continue
+    const base = slugifyName(displayName(row.name)) || `room-${row.id.slice(-6)}`
+    let slug = base
+    let index = 2
+    while (taken.has(slug)) {
+      slug = `${base}-${index}`
+      index += 1
+    }
+    taken.add(slug)
+    db.prepare('UPDATE Room SET slug = ? WHERE id = ?').run(slug, row.id)
+  }
+}
+
 export function createDb(): Database.Database {
   // Ensure data directory exists
   mkdirSync(DB_DIR, { recursive: true })
@@ -57,6 +96,7 @@ export function createDb(): Database.Database {
       amenities TEXT NOT NULL DEFAULT '[]',
       images TEXT NOT NULL DEFAULT '[]',
       bookingUrl TEXT NOT NULL DEFAULT '',
+      slug TEXT NOT NULL DEFAULT '',
       isAvailable INTEGER NOT NULL DEFAULT 1,
       createdAt TEXT NOT NULL DEFAULT (datetime('now')),
       updatedAt TEXT NOT NULL DEFAULT (datetime('now'))
@@ -101,6 +141,15 @@ export function createDb(): Database.Database {
     // Column already exists — nothing to do
   }
 
+  // Migration for existing databases: add slug if missing (stable room URLs)
+  try {
+    db.exec("ALTER TABLE Room ADD COLUMN slug TEXT NOT NULL DEFAULT ''")
+  } catch {
+    // Column already exists — nothing to do
+  }
+
+  backfillSlugs(db)
+
   if (!galleryExisted) {
     seedGallery(db)
   }
@@ -140,6 +189,7 @@ export function mapRoomRow(row: Record<string, unknown>) {
     amenities: parseJsonField(row.amenities),
     images: parseJsonField(row.images) as string[],
     bookingUrl: (row.bookingUrl as string) || '',
+    slug: (row.slug as string) || '',
     isAvailable: Boolean(row.isAvailable),
     createdAt: row.createdAt as string,
     updatedAt: row.updatedAt as string,
