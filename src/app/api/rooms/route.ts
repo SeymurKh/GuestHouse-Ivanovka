@@ -79,8 +79,8 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
     })
 
     const row = db.prepare('SELECT * FROM Room WHERE id = ?').get(id) as Record<string, unknown>
-    revalidatePath('/')
-    revalidatePath('/rooms/[slug]', 'page')
+    revalidatePath('/[lang]', 'page')
+    revalidatePath('/[lang]/rooms/[slug]', 'page')
     revalidatePath('/sitemap.xml')
     return NextResponse.json(mapRoomRow(row), { status: 201 })
   } catch (error) {
@@ -152,8 +152,8 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
 
     const sql = `UPDATE Room SET ${setClauses.join(', ')} WHERE id = @id`
     db.prepare(sql).run(params)
-    revalidatePath('/')
-    revalidatePath('/rooms/[slug]', 'page')
+    revalidatePath('/[lang]', 'page')
+    revalidatePath('/[lang]/rooms/[slug]', 'page')
     revalidatePath('/sitemap.xml')
 
     const row = db.prepare('SELECT * FROM Room WHERE id = ?').get(id) as Record<string, unknown>
@@ -180,8 +180,8 @@ export const DELETE = withAdminAuth(async (request: NextRequest) => {
     }
 
     db.prepare("UPDATE Room SET isAvailable = 0, updatedAt = datetime('now') WHERE id = ?").run(id)
-    revalidatePath('/')
-    revalidatePath('/rooms/[slug]', 'page')
+    revalidatePath('/[lang]', 'page')
+    revalidatePath('/[lang]/rooms/[slug]', 'page')
     revalidatePath('/sitemap.xml')
 
     const row = db.prepare('SELECT * FROM Room WHERE id = ?').get(id) as Record<string, unknown>

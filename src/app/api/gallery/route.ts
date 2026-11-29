@@ -57,7 +57,7 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
     ).run({ id, url, sortOrder: nextOrder })
 
     const row = db.prepare('SELECT * FROM GalleryImage WHERE id = ?').get(id) as Record<string, unknown>
-    revalidatePath('/')
+    revalidatePath('/[lang]', 'page')
     return NextResponse.json(mapGalleryImageRow(row), { status: 201 })
   } catch (error) {
     console.error('[Gallery Create Error]', error instanceof Error ? error.message : 'Unknown error')
@@ -90,7 +90,7 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
 
     updateAll(items)
 
-    revalidatePath('/')
+    revalidatePath('/[lang]', 'page')
     const rows = db
       .prepare('SELECT * FROM GalleryImage ORDER BY sortOrder ASC, createdAt ASC')
       .all() as Record<string, unknown>[]
@@ -133,7 +133,7 @@ export const DELETE = withAdminAuth(async (request: NextRequest) => {
       }
     }
 
-    revalidatePath('/')
+    revalidatePath('/[lang]', 'page')
     return NextResponse.json({ success: true, message: 'Фото удалено' })
   } catch (error) {
     console.error('[Gallery Delete Error]', error instanceof Error ? error.message : 'Unknown error')

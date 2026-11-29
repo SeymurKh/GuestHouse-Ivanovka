@@ -6,6 +6,8 @@ export const alt = "ROOM Guest Houses — Отдых в горах Азерба�
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+// Cache the generated image for a day (it only changes when the design changes)
+export const revalidate = 86400;
 // Встраиваем настоящее лого как data-URI, чтобы Satori корректно его отрисовал.
 const logoSrc = `data:image/png;base64,${readFileSync(
   path.join(process.cwd(), "public", "vacationhomelogo.png")

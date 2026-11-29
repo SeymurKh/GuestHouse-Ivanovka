@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     })
 
     const row = db.prepare('SELECT * FROM Review WHERE id = ?').get(id) as Record<string, unknown>
-    revalidatePath('/')
+    revalidatePath('/[lang]', 'page')
     return NextResponse.json(mapReviewRow(row), { status: 201 })
   } catch (error) {
     console.error('[Review Create Error]', error instanceof Error ? error.message : 'Unknown error')
@@ -111,7 +111,7 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
 
     const sql = `UPDATE Review SET ${setClauses.join(', ')} WHERE id = @id`
     db.prepare(sql).run(params)
-    revalidatePath('/')
+    revalidatePath('/[lang]', 'page')
 
     const row = db.prepare('SELECT * FROM Review WHERE id = ?').get(id) as Record<string, unknown>
     return NextResponse.json(mapReviewRow(row))
@@ -137,7 +137,7 @@ export const DELETE = withAdminAuth(async (request: NextRequest) => {
     }
 
     db.prepare('DELETE FROM Review WHERE id = ?').run(id)
-    revalidatePath('/')
+    revalidatePath('/[lang]', 'page')
 
     return NextResponse.json({ success: true, message: 'Отзыв удален' })
   } catch (error) {

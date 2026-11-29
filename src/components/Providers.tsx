@@ -2,10 +2,17 @@
 
 import { LanguageProvider } from '@/lib/LanguageContext'
 import { Toaster } from '@/components/ui/toaster'
+import type { Language } from '@/lib/i18n'
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  initialLang,
+}: {
+  children: React.ReactNode
+  initialLang?: Language
+}) {
   return (
-    <LanguageProvider>
+    <LanguageProvider initialLang={initialLang}>
       {children}
       <Toaster />
     </LanguageProvider>

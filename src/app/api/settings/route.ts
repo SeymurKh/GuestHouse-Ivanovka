@@ -91,7 +91,7 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
       row = db.prepare('SELECT * FROM SiteSettings WHERE id = ?').get(id) as Record<string, unknown>
     }
 
-    revalidatePath('/')
+    revalidatePath('/[lang]', 'page')
     return NextResponse.json(mapSettingsRow(row))
   } catch (error) {
     console.error('[Settings Update Error]', error instanceof Error ? error.message : 'Unknown error')

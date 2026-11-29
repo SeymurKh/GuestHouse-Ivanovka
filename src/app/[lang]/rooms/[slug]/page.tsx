@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { ArrowLeft, Check, MapPin, Users } from 'lucide-react'
 import { getRooms, getSettings } from '@/lib/data'
+import { getDictionary, isLocale, locales, type Locale } from '@/lib/dictionaries'
 import { getLocalizedValue } from '@/lib/localize'
 import { parseImages, parseLocalizedAdvantages, parseLocalizedAmenities } from '@/lib/parse'
 
@@ -12,32 +13,46 @@ const SITE_URL = 'https://roomguesthouse.com'
 export const revalidate = 300
 
 interface RoomPageProps {
-  params: Promise<{ slug: string }>
+  params: Promise<{ lang: string; slug: string }>
 }
 
+const roomAlternates = (slug: string) => ({
+  languages: {
+    ru: `/ru/rooms/${slug}`,
+    az: `/az/rooms/${slug}`,
+    en: `/en/rooms/${slug}`,
+    'x-default': `/ru/rooms/${slug}`,
+  },
+})
+
 export async function generateStaticParams() {
-  return getRooms()
-    .filter((room) => room.slug)
-    .map((room) => ({ slug: room.slug as string }))
+  const rooms = getRooms().filter((room) => room.slug)
+  return locales.flatMap((lang) =>
+    rooms.map((room) => ({ lang, slug: room.slug as string }))
+  )
 }
 
 export async function generateMetadata({ params }: RoomPageProps): Promise<Metadata> {
-  const { slug } = await params
+  const { lang, slug } = await params
+  const locale: Locale = isLocale(lang) ? lang : 'ru'
   const room = getRooms().find((item) => item.slug === slug)
-  if (!room) return { title: 'Дом не найден' }
+  if (!room) return { title: 'Not found' }
 
-  const name = getLocalizedValue(room.name, 'ru', 'Гостевой дом')
-  const description = getLocalizedValue(room.description, 'ru', '').slice(0, 300)
+  const name = getLocalizedValue(room.name, locale, 'Guest House')
+  const description = getLocalizedValue(room.description, locale, '').slice(0, 300)
   const image = parseImages(room.images)[0]
 
   return {
-    title: `${name} — ${room.price} AZN за ночь`,
+    title: `${name} — ${room.price} AZN`,
     description,
-    alternates: { canonical: `/rooms/${slug}` },
+    alternates: {
+      canonical: `/${locale}/rooms/${slug}`,
+      ...roomAlternates(slug),
+    },
     openGraph: {
-      title: `${name} — ${room.price} AZN за ночь`,
+      title: `${name} — ${room.price} AZN`,
       description,
-      url: `${SITE_URL}/rooms/${slug}`,
+      url: `${SITE_URL}/${locale}/rooms/${slug}`,
       images: image ? [image] : undefined,
       type: 'website',
     },
@@ -45,16 +60,18 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
 }
 
 export default async function RoomPage({ params }: RoomPageProps) {
-  const { slug } = await params
+  const { lang, slug } = await params
+  const locale: Locale = isLocale(lang) ? lang : 'ru'
   const room = getRooms().find((item) => item.slug === slug)
   if (!room) notFound()
 
+  const dict = getDictionary(locale)
   const settings = getSettings()
-  const name = getLocalizedValue(room.name, 'ru', 'Гостевой дом')
-  const description = getLocalizedValue(room.description, 'ru', '')
-  const conditions = getLocalizedValue(room.conditions, 'ru', '')
-  const advantages = parseLocalizedAdvantages(room.advantages, 'ru')
-  const amenities = parseLocalizedAmenities(room.amenities, 'ru')
+  const name = getLocalizedValue(room.name, locale, 'Guest House')
+  const description = getLocalizedValue(room.description, locale, '')
+  const conditions = getLocalizedValue(room.conditions, locale, '')
+  const advantages = parseLocalizedAdvantages(room.advantages, locale)
+  const amenities = parseLocalizedAmenities(room.amenities, locale)
   const images = parseImages(room.images)
   const whatsapp = `https://wa.me/${settings.phone.replace(/[^0-9]/g, '')}`
 
@@ -63,7 +80,8 @@ export default async function RoomPage({ params }: RoomPageProps) {
     '@type': 'Hotel',
     name,
     description,
-    url: `${SITE_URL}/rooms/${slug}`,
+    url: `${SITE_URL}/${locale}/rooms/${slug}`,
+    inLanguage: locale,
     image: images.slice(0, 6).map((src) => `${SITE_URL}${src}`),
     telephone: settings.phone,
     email: settings.email || undefined,
@@ -83,7 +101,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
       '@type': 'Offer',
       price: room.price,
       priceCurrency: 'AZN',
-      url: room.bookingUrl || `${SITE_URL}/rooms/${slug}`,
+      url: room.bookingUrl || `${SITE_URL}/${locale}/rooms/${slug}`,
     },
   }
 
@@ -94,19 +112,22 @@ export default async function RoomPage({ params }: RoomPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <div className="container mx-auto max-w-5xl px-4 py-8">
-        <Link href="/" className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white">
-          <ArrowLeft className="w-4 h-4" /> На главную
+        <Link
+          href={`/${locale}`}
+          className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white"
+        >
+          <ArrowLeft className="w-4 h-4" /> ROOM Guest Houses
         </Link>
 
         <h1 className="mt-4 text-3xl md:text-4xl font-bold text-[#b8ad9a]">{name}</h1>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-          <span className="rounded-full bg-primary px-3 py-1">{room.price} AZN / ночь</span>
+          <span className="rounded-full bg-primary px-3 py-1">{room.price} {dict.hero.perNight}</span>
           <span className="inline-flex items-center gap-1 rounded-full border border-white/20 px-3 py-1">
-            <Users className="w-3 h-3" /> до {room.capacity} гостей
+            <Users className="w-3 h-3" /> {dict.rooms.upTo} {room.capacity} {dict.rooms.guests}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full border border-white/20 px-3 py-1">
-            <MapPin className="w-3 h-3" /> Ивановка, Исмаиллы
+            <MapPin className="w-3 h-3" /> {dict.hero.location}
           </span>
         </div>
 
@@ -115,7 +136,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
             <div key={src} className="relative h-40 md:h-56 overflow-hidden rounded-xl">
               <Image
                 src={src}
-                alt={`${name} — фото ${index + 1}`}
+                alt={`${name} — ${index + 1}`}
                 fill
                 sizes="(max-width: 768px) 50vw, 33vw"
                 className="object-cover"
@@ -132,7 +153,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
             rel="noopener noreferrer"
             className="rounded-lg bg-[#25D366] px-5 py-3 text-center font-medium text-white hover:bg-[#20BD5A]"
           >
-            Забронировать в WhatsApp
+            {dict.modal.book} · WhatsApp
           </a>
           {room.bookingUrl && (
             <a
@@ -141,21 +162,21 @@ export default async function RoomPage({ params }: RoomPageProps) {
               rel="noopener noreferrer"
               className="rounded-lg bg-[#003580] px-5 py-3 text-center font-medium text-white hover:bg-[#002a66]"
             >
-              Забронировать на Booking.com
+              Booking.com
             </a>
           )}
         </div>
 
         {description && (
           <section className="mt-8">
-            <h2 className="text-xl font-semibold text-[#b8ad9a]">Описание</h2>
+            <h2 className="text-xl font-semibold text-[#b8ad9a]">{dict.modal.description}</h2>
             <p className="mt-2 whitespace-pre-line text-white/80">{description}</p>
           </section>
         )}
 
         {advantages.length > 0 && (
           <section className="mt-8">
-            <h2 className="text-xl font-semibold text-[#b8ad9a]">Преимущества</h2>
+            <h2 className="text-xl font-semibold text-[#b8ad9a]">{dict.modal.advantages}</h2>
             <ul className="mt-2 grid sm:grid-cols-2 gap-2">
               {advantages.map((item) => (
                 <li key={item} className="flex items-center gap-2 text-white/80">
@@ -168,7 +189,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
 
         {amenities.length > 0 && (
           <section className="mt-8">
-            <h2 className="text-xl font-semibold text-[#b8ad9a]">Удобства</h2>
+            <h2 className="text-xl font-semibold text-[#b8ad9a]">{dict.modal.amenities}</h2>
             <ul className="mt-2 grid sm:grid-cols-2 gap-2">
               {amenities.map((item) => (
                 <li key={item} className="rounded-lg bg-white/5 px-3 py-2 text-white/80">
@@ -181,7 +202,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
 
         {conditions && (
           <section className="mt-8">
-            <h2 className="text-xl font-semibold text-[#b8ad9a]">Условия проживания</h2>
+            <h2 className="text-xl font-semibold text-[#b8ad9a]">{dict.modal.conditions}</h2>
             <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-white/5 p-4 font-sans text-white/80">
               {conditions}
             </pre>
@@ -189,7 +210,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
         )}
 
         <p className="mt-10 text-sm text-white/50">
-          © {new Date().getFullYear()} ROOM Guest Houses — гостевые дома в Ивановке, Исмаиллы.
+          © {new Date().getFullYear()} ROOM Guest Houses. {dict.footer.rights}
         </p>
       </div>
     </main>

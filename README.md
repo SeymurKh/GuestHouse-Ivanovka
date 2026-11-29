@@ -37,6 +37,8 @@
 Ключевые особенности:
 
 - **Мультиязычность RU/AZ/EN.** Поля `name`, `description`, `conditions` хранятся как JSON-строка вида `{"ru":"...","az":"...","en":"..."}`. Поля `advantages`, `amenities`, `images` — как JSON-массивы в TEXT. Парсинг/сериализацию см. `src/lib/schema.ts`.
+- **Языковые URL:** `/ru`, `/az`, `/en` (переключатель в шапке — обычные ссылки, выбор запоминается в cookie `lang`). Тексты интерфейса — `src/lib/dictionaries/{ru,az,en}.ts` (RU — источник истины, AZ/EN переводятся только с него). В `<head>` — `canonical` + `hreflang` (ru/az/en/x-default), sitemap содержит все языковые версии. Старые адреса `/rooms/<slug>` отдают 301 на `/ru/rooms/<slug>`.
+- **SEO:** главная и страницы домов рендерятся на сервере (RSC + ISR 5 мин, правки из админки применяются через `revalidatePath`), JSON-LD `LodgingBusiness`/`Hotel`, `robots.txt` разрешает поисковые и ИИ-краулеры, IndexNow-ключ в `public/`.
 - **Фото домиков** живут в `public/images/` (в git). Фото, загруженные через админку, — в `public/uploads/` и отдаются динамически через `/api/files/[filename]` (важно: в продакшене Next.js не отдаёт файлы из `public/`, появившиеся после сборки, поэтому загрузки идут через API-роут).
 - **WAL-режим** включён. Рядом с БД могут лежать `guesthouse.db-wal` и `guesthouse.db-shm` — это нормально.
 

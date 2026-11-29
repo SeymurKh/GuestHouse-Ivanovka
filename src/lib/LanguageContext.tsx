@@ -1,6 +1,7 @@
 'use client'
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useState, ReactNode } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { Language, translations, Translations } from '@/lib/i18n'
 
 interface LanguageContextType {
@@ -11,23 +12,26 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
 
-export function LanguageProvider({ children }: { children: ReactNode }) {
-  // Initialize with saved language or default
-  const [lang, setLangState] = useState<Language>('ru')
+const LOCALE_PREFIX = /^\/(ru|az|en)(?=\/|$)/
 
-  // Sync with localStorage on mount only
-  useEffect(() => {
-    const saved = localStorage.getItem('guesthouse-lang') as Language | null
-    if (saved && ['ru', 'az', 'en'].includes(saved)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLangState(saved)
-    }
-  }, [])
+export function LanguageProvider({
+  children,
+  initialLang = 'ru',
+}: {
+  children: ReactNode
+  initialLang?: Language
+}) {
+  // The URL is the source of truth: /ru, /az, /en
+  const [lang, setLangState] = useState<Language>(initialLang)
+  const router = useRouter()
+  const pathname = usePathname() ?? '/'
 
-  // Save language to localStorage
   const setLang = (newLang: Language) => {
+    if (newLang === lang) return
     setLangState(newLang)
-    localStorage.setItem('guesthouse-lang', newLang)
+    document.cookie = `lang=${newLang}; path=/; max-age=31536000; samesite=lax`
+    const rest = pathname.replace(LOCALE_PREFIX, '') || '/'
+    router.push(`/${newLang}${rest === '/' ? '' : rest}`)
   }
 
   const t = translations[lang]

@@ -80,7 +80,7 @@ export function Rooms({ rooms, onRoomClick }: RoomsProps) {
                       ))}
                     </div>
                     <Link
-                      href={`/rooms/${room.slug ?? room.id}`}
+                      href={`/${lang}/rooms/${room.slug ?? room.id}`}
                       onClick={(event) => event.stopPropagation()}
                       className="flex items-center justify-center gap-2 text-primary font-medium mt-1 pt-1 border-t"
                     >
