@@ -82,6 +82,7 @@
 ├── scripts/
 │   ├── export-demo.mjs   # Экспорт БД → src/lib/demo-data.ts (демо)
 │   ├── sync-content.mjs  # Синк content/ → public/images + манифест
+│   ├── seed-translations.mjs # AZ/EN переводы контента в БД (--apply)
 │   └── smoke-test.mjs    # Smoke-тест API
 ├── src/
 │   ├── app/              # Next.js App Router (страницы + API)
@@ -135,6 +136,7 @@ npm run dev
 | `npm run lint` | ESLint |
 | `npm run export-demo` | Экспорт SQLite → `demo-data.ts` |
 | `npm run sync-content` | Синк фото из `content/` + манифест |
+| `npm run seed-translations -- --apply` | Заполнить AZ/EN переводы контента в БД (после — `npm run build` или дождаться ISR 5 мин) |
 | `node scripts/smoke-test.mjs [baseUrl]` | Smoke-тест API |
 
 ---
