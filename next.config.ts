@@ -1,9 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
   reactStrictMode: true,
   serverExternalPackages: ['better-sqlite3'],
+  // The home page serves the default locale in place instead of redirecting: a 301
+  // from / to /ru made Google treat /ru as a duplicate of / while / itself redirected
+  // to /ru (a canonical loop). Config rewrites are path-based, unlike a middleware
+  // rewrite, which becomes absolute (https://localhost:3000/ru) behind the nginx
+  // proxy and fails with EPROTO/500.
+  async rewrites() {
+    return [{ source: '/', destination: '/ru' }]
+  },
   async headers() {
     return [
       {

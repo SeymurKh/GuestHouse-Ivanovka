@@ -14,23 +14,17 @@ export function middleware(request: NextRequest) {
 
   if (isLocale(firstSegment)) return NextResponse.next()
 
-  // Home page: serve the default locale in place instead of redirecting.
-  //
-  // A 301 from / to /ru made Google treat /ru as a duplicate of / while / itself
-  // redirected to /ru — a loop in which neither URL could be indexed. A rewrite
-  // keeps a single indexable URL (/ru, the declared canonical) and lets / return 200.
+  // Home page: do not redirect. The RU landing is served in place by the rewrite
+  // in next.config.ts, so / returns 200 and declares /ru as its canonical.
   if (pathname === '/') {
-    const url = request.nextUrl.clone()
-
     const chosen = cookieLocale(request)
     if (chosen && chosen !== defaultLocale) {
       // Explicit visitor choice — temporary redirect, so it is never cached as permanent.
+      const url = request.nextUrl.clone()
       url.pathname = `/${chosen}`
       return NextResponse.redirect(url, 302)
     }
-
-    url.pathname = `/${defaultLocale}`
-    return NextResponse.rewrite(url)
+    return NextResponse.next()
   }
 
   // Old URLs (/rooms/<slug>) keep their SEO value: permanent redirect to the locale prefix.
