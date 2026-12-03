@@ -96,7 +96,7 @@ export function Hero({ phone, allRoomImages, currentSlide, setCurrentSlide, room
                           alt={roomName}
                           fill
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 448px"
-                          quality={65}
+                          quality={50}
                           className="object-cover"
                           priority={idx === 0}
                           loading={idx === 0 ? "eager" : "lazy"}

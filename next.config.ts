@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
     // 1280px. Extra steps (640/1080) keep a 250px tile from jumping to 828px on retina.
     deviceSizes: [480, 640, 828, 1080, 1280],
     imageSizes: [64, 128, 256, 384],
-    qualities: [50, 65, 70, 75],
+    qualities: [50, 70, 75],
     remotePatterns: [
       {
         protocol: 'https',
