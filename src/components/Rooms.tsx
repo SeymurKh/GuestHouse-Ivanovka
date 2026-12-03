@@ -47,7 +47,8 @@ export function Rooms({ rooms, onRoomClick }: RoomsProps) {
                     src={parseImages(room.images)[0] || '/images/hero-bg.jpg'} 
                     alt={roomName}
                     fill
-                    sizes="(max-width: 768px) 100vw, 50vw"
+                    sizes="(max-width: 768px) 100vw, 500px"
+                    quality={70}
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                     priority={isFirstRoom}
                     loading={isFirstRoom ? "eager" : "lazy"}

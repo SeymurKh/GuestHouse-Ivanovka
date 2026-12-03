@@ -8,7 +8,7 @@ import { useLanguage } from '@/lib/LanguageContext'
 import { ImageLightbox } from './ImageLightbox'
 
 // Photos visible in the grid; the rest open in the lightbox via the "+N" tile
-const TEASER_COUNT = 14
+const TEASER_COUNT = 8
 
 // Varied tile spans for a masonry-like grid (grid-flow-dense fills the gaps)
 function spanFor(i: number): string {
@@ -69,8 +69,8 @@ export function Gallery({ images }: GalleryProps) {
                   alt={`${t.gallery.title} — ${i + 1}`}
                   fill
                   loading="lazy"
-                  quality={60}
-                  sizes="(max-width: 768px) 50vw, 25vw"
+                  quality={50}
+                  sizes="(max-width: 768px) 50vw, 250px"
                   className="object-cover group-hover:scale-110 transition-transform duration-500"
                 />
                 {showMore ? (

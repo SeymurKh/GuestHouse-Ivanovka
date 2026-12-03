@@ -44,8 +44,9 @@ find .next/cache/images -type f -size 0 -delete 2>/dev/null || true
 pm2 startOrReload ecosystem.config.js --update-env || pm2 restart guesthouse
 pm2 save
 
-# 6. Прогрев кэша изображений (иначе первые посетители ждут ~4с на каждое фото)
-npm run warm-images || echo "⚠️  warm-images завершился с ошибкой — продолжаем"
+# 6. Прогрев кэша изображений через публичный домен (заодно заполняет кэш Cloudflare;
+#    через 127.0.0.1 прогрев виден только origin, и каждый посетитель платит CF MISS)
+npm run warm-images -- --base=https://roomguesthouse.com || echo "⚠️  warm-images завершился с ошибкой — продолжаем"
 
 echo "✅ Deploy done: $(date -u)"
 pm2 status guesthouse

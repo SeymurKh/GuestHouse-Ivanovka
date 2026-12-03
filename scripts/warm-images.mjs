@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url'
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const baseArg = process.argv.find((arg) => arg.startsWith('--base='))
 const base = (baseArg ? baseArg.split('=')[1] : 'http://127.0.0.1:3000').replace(/\/$/, '')
-const widths = [480, 828, 1280]
+const widths = [480, 640, 828, 1080, 1280]
 // Gentle on the single Next process: warming must not starve real visitors
 // (concurrency 3 measurably slowed image responses during the warm window).
 const concurrency = 1

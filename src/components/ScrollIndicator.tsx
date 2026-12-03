@@ -1,56 +1,65 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { ChevronDown, Minus } from 'lucide-react'
 
+const TOP_THRESHOLD = 0.02
+const BOTTOM_THRESHOLD = 0.95
+
+// Only boolean/enum state is stored: the previous version kept raw scroll progress in
+// state, so every scroll event re-rendered the component and forced a layout read.
 export function ScrollIndicator() {
+  const [isAtTop, setIsAtTop] = useState(true)
   const [isAtBottom, setIsAtBottom] = useState(false)
-  const [scrollProgress, setScrollProgress] = useState(0)
   const [currentSectionIndex, setCurrentSectionIndex] = useState(0)
 
-  const handleScroll = useCallback(() => {
-    const scrollTop = window.scrollY
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight
-    const progress = docHeight > 0 ? scrollTop / docHeight : 0
-    
-    setScrollProgress(progress)
-    setIsAtBottom(progress > 0.95)
-    
-    // Determine current section based on scroll position
-    const sections = document.querySelectorAll('section')
-    let foundIndex = 0
-    
-    sections.forEach((section, index) => {
-      const rect = section.getBoundingClientRect()
-      // If section top is near or above viewport center, it's the current section
-      if (rect.top <= window.innerHeight / 2) {
-        foundIndex = index
-      }
-    })
-    
-    setCurrentSectionIndex(foundIndex)
-  }, [])
+  const sectionsRef = useRef<HTMLElement[]>([])
+  const frameRef = useRef<number | null>(null)
 
   useEffect(() => {
-    // Initial check after mount
-    const timeoutId = setTimeout(handleScroll, 0)
-    window.addEventListener('scroll', handleScroll)
-    
-    return () => {
-      clearTimeout(timeoutId)
-      window.removeEventListener('scroll', handleScroll)
+    sectionsRef.current = Array.from(document.querySelectorAll<HTMLElement>('section'))
+
+    const measure = () => {
+      frameRef.current = null
+
+      const scrollTop = window.scrollY
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight
+      const progress = docHeight > 0 ? scrollTop / docHeight : 0
+
+      setIsAtTop(progress < TOP_THRESHOLD)
+      setIsAtBottom(progress > BOTTOM_THRESHOLD)
+
+      const middle = window.innerHeight / 2
+      let index = 0
+      sectionsRef.current.forEach((section, i) => {
+        if (section.getBoundingClientRect().top <= middle) index = i
+      })
+      setCurrentSectionIndex(index)
     }
-  }, [handleScroll])
+
+    // One measurement per animation frame instead of one per scroll event.
+    const schedule = () => {
+      if (frameRef.current !== null) return
+      frameRef.current = window.requestAnimationFrame(measure)
+    }
+
+    measure()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+
+    return () => {
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current)
+    }
+  }, [])
 
   // Scroll to next section
   const scrollToNextSection = useCallback(() => {
-    const sections = document.querySelectorAll('section')
-    
+    const sections = sectionsRef.current
+
     if (currentSectionIndex < sections.length - 1) {
-      const nextSection = sections[currentSectionIndex + 1]
-      if (nextSection) {
-        nextSection.scrollIntoView({ behavior: 'smooth' })
-      }
+      sections[currentSectionIndex + 1]?.scrollIntoView({ behavior: 'smooth' })
     }
   }, [currentSectionIndex])
 
@@ -60,7 +69,7 @@ export function ScrollIndicator() {
   }, [])
 
   // Hide when near top - show initial arrow
-  if (scrollProgress < 0.02) {
+  if (isAtTop) {
     return (
       <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 animate-bounce">
         <div 

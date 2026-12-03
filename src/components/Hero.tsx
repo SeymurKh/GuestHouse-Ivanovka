@@ -59,10 +59,20 @@ export function Hero({ phone, allRoomImages, currentSlide, setCurrentSlide, room
             </div>
           </div>
 
-          {/* Right Side - Sliding Images */}
+            {/* Right Side - Sliding Images */}
           <div className="relative h-[150px] sm:h-[400px] md:h-[450px] lg:h-[500px] mt-auto lg:mt-0">
             <div className="absolute inset-0 flex items-center justify-center">
               {allRoomImages.map((item, idx) => {
+                const total = allRoomImages.length
+                const diff = (idx - currentSlide + total) % total
+                const isPrevious = total > 1 && diff === total - 1
+                const isActive = diff === 0
+
+                // Every slide is absolutely stacked, so all of them count as "in viewport"
+                // and the browser downloaded all photos at once (6 × 1080px on a phone).
+                // Mount only the active slide and its two neighbours.
+                if (total > 2 && !isActive && !isPrevious && diff !== 1) return null
+
                 const roomData = rooms.find(r => r.id === item.roomId)
                 const roomName = roomData ? getLocalizedValue(roomData.name, lang, item.roomName) : item.roomName
 
@@ -70,9 +80,9 @@ export function Hero({ phone, allRoomImages, currentSlide, setCurrentSlide, room
                   <div
                     key={`${item.roomId}-${idx}`}
                     className={`absolute w-full max-w-md transition-all duration-1000 ease-in-out ${
-                      idx === currentSlide
+                      isActive
                         ? 'opacity-100 translate-x-0 scale-100'
-                        : idx < currentSlide
+                        : isPrevious
                           ? 'opacity-0 -translate-x-full scale-95'
                           : 'opacity-0 translate-x-full scale-95'
                     }`}
@@ -86,6 +96,7 @@ export function Hero({ phone, allRoomImages, currentSlide, setCurrentSlide, room
                           alt={roomName}
                           fill
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 448px"
+                          quality={65}
                           className="object-cover"
                           priority={idx === 0}
                           loading={idx === 0 ? "eager" : "lazy"}

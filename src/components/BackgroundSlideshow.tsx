@@ -32,11 +32,16 @@ export function BackgroundSlideshow() {
 
   if (bgImages.length === 0) return null
 
+  // Keep only the outgoing and the incoming photo mounted: four full-screen layers
+  // cost a lot of GPU memory on phones and made scrolling stutter.
+  const previous = bgImages.length > 1 ? (active - 1 + bgImages.length) % bgImages.length : active
+
   return (
     <div aria-hidden className="fixed -inset-5 z-0">
       {bgImages.map((src, idx) => {
+        if (idx !== active && idx !== previous) return null
         // Only the first background competes with LCP; the rest load after the page is ready
-        if (idx > 0 && !ready) return null
+        if (idx !== 0 && !ready) return null
         return (
           <div
             key={src}
@@ -48,7 +53,7 @@ export function BackgroundSlideshow() {
               alt=""
               fill
               sizes="100vw"
-              quality={60}
+              quality={50}
               priority={idx === 0}
               loading={idx === 0 ? 'eager' : 'lazy'}
               className="object-cover"
