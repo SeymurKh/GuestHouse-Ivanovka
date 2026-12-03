@@ -36,6 +36,10 @@ chmod 600 .env
 npm ci
 npm run build
 
+# Next.js image-cache bug: один пустой файл в .next/cache/images ломает LRU-кэш,
+# после чего каждое фото пересжимается на каждый запрос (медленно + скачки памяти).
+find .next/cache/images -type f -size 0 -delete 2>/dev/null || true
+
 # 5. Перезапуск (startOrReload применяет новые args/env из ecosystem.config.js)
 pm2 startOrReload ecosystem.config.js --update-env || pm2 restart guesthouse
 pm2 save
