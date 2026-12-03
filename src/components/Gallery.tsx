@@ -69,6 +69,7 @@ export function Gallery({ images }: GalleryProps) {
                   alt={`${t.gallery.title} — ${i + 1}`}
                   fill
                   loading="lazy"
+                  quality={60}
                   sizes="(max-width: 768px) 50vw, 25vw"
                   className="object-cover group-hover:scale-110 transition-transform duration-500"
                 />

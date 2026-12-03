@@ -13,13 +13,20 @@ function languageAlternates(path: string) {
   }
 }
 
+// SQLite stores 'YYYY-MM-DD HH:MM:SS' in UTC.
+function toDate(value?: string): Date | null {
+  if (!value) return null
+  const parsed = new Date(value.replace(' ', 'T') + 'Z')
+  return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = getLastModified()
+  const siteLastModified = getLastModified()
   const rooms = getRooms().filter((room) => room.slug)
 
   const home = locales.map((lang) => ({
     url: `${SITE_URL}/${lang}`,
-    lastModified,
+    lastModified: siteLastModified,
     changeFrequency: 'weekly' as const,
     priority: 1,
     alternates: languageAlternates(''),
@@ -28,6 +35,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const roomUrls = rooms.flatMap((room) => {
     const slug = room.slug as string
     const alternates = languageAlternates(`/rooms/${slug}`)
+    // Each room reports its own change date — a single shared lastmod is ignored by Google.
+    const lastModified = toDate(room.updatedAt) ?? siteLastModified
     return locales.map((lang) => ({
       url: `${SITE_URL}/${lang}/rooms/${slug}`,
       lastModified,

@@ -40,5 +40,8 @@ npm run build
 pm2 startOrReload ecosystem.config.js --update-env || pm2 restart guesthouse
 pm2 save
 
+# 6. Прогрев кэша изображений (иначе первые посетители ждут ~4с на каждое фото)
+npm run warm-images || echo "⚠️  warm-images завершился с ошибкой — продолжаем"
+
 echo "✅ Deploy done: $(date -u)"
 pm2 status guesthouse

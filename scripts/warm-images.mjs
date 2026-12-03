@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url'
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const baseArg = process.argv.find((arg) => arg.startsWith('--base='))
 const base = (baseArg ? baseArg.split('=')[1] : 'http://127.0.0.1:3000').replace(/\/$/, '')
-const widths = [640, 1080, 1920]
+const widths = [480, 828, 1280]
 const concurrency = 3
 
 async function fetchOnce(url) {

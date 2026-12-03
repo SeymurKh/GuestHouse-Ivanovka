@@ -72,11 +72,15 @@ export async function generateMetadata({
       url: `${SITE_URL}/${locale}`,
       siteName: 'ROOM Guest Houses',
       locale: OG_LOCALES[locale],
+      // The file-based app/opengraph-image.tsx is not inherited by the [lang]
+      // segment, so the landing pages used to ship without any og:image.
+      images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: dict.seo.title }],
     },
     twitter: {
       card: 'summary_large_image',
       title: dict.seo.title,
       description: dict.seo.description,
+      images: ['/opengraph-image'],
     },
   }
 }

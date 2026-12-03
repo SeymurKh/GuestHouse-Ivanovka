@@ -188,6 +188,15 @@ export const validateInput = {
 /**
  * Sanitization utilities
  */
+
+// Shared cleaning for free text: strips HTML tags, javascript: and inline handlers.
+function stripDangerous(input: string): string {
+  return input
+    .replace(/<[^>]*>/g, '')
+    .replace(/javascript:/gi, '')
+    .replace(/on\w+\s*=\s*/gi, '')
+}
+
 export function isValidId(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
 }
@@ -203,12 +212,35 @@ export function sanitizeBoolean(value: unknown): boolean {
 export const sanitize = {
   text: (input: string): string => {
     if (typeof input !== 'string') return ''
-    return input
-      .trim()
-      .replace(/<[^>]*>/g, '')
-      .replace(/javascript:/gi, '')
-      .replace(/on\w+\s*=\s*/gi, '')
-      .slice(0, 1000)
+    return stripDangerous(input.trim()).slice(0, 1000)
+  },
+
+  /**
+   * Sanitizes a localized field, which is stored as a JSON string like
+   * {"ru":"...","az":"...","en":"..."}. Each language is cleaned separately and
+   * is NOT truncated at 1000 chars as a whole — slicing serialized JSON used to
+   * corrupt it, so localized text silently fell back to raw JSON on the site.
+   */
+  localized: (input: unknown, maxLength = 5000): string => {
+    if (typeof input !== 'string') return ''
+    const trimmed = input.trim()
+
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const cleaned: Record<string, string> = {}
+          for (const [lang, value] of Object.entries(parsed as Record<string, unknown>)) {
+            cleaned[lang] = typeof value === 'string' ? stripDangerous(value).slice(0, maxLength) : ''
+          }
+          return JSON.stringify(cleaned)
+        }
+      } catch {
+        // Not JSON (legacy plain string) — fall through
+      }
+    }
+
+    return stripDangerous(trimmed).slice(0, maxLength)
   },
 
   email: (input: string): string => {

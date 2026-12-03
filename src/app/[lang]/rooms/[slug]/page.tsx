@@ -56,6 +56,12 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
       images: image ? [image] : undefined,
       type: 'website',
     },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${name} — ${room.price} AZN`,
+      description,
+      images: image ? [image] : undefined,
+    },
   }
 }
 

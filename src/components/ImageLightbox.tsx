@@ -49,7 +49,9 @@ export function ImageLightbox({
     const targets = [images[(index + 1) % images.length], images[(index - 1 + images.length) % images.length]]
     const preloaded = targets.map((src) => {
       const img = new window.Image()
-      img.src = `/_next/image?url=${encodeURIComponent(src)}&w=1920&q=75`
+      // 1080 matches the largest width the lightbox renders and is 3x cheaper to
+      // generate than the old 1920 request.
+      img.src = `/_next/image?url=${encodeURIComponent(src)}&w=1080&q=75`
       return img
     })
     return () => preloaded.forEach((img) => { img.src = '' })

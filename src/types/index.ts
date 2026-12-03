@@ -17,6 +17,8 @@ export interface Room {
   bookingUrl: string
   slug?: string
   isAvailable: boolean
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface Review {

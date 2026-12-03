@@ -65,9 +65,9 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
 
     stmt.run({
       id,
-      name: sanitize.text(name),
-      description: sanitize.text(description),
-      conditions: sanitize.text(conditions),
+      name: sanitize.localized(name),
+      description: sanitize.localized(description),
+      conditions: sanitize.localized(conditions),
       advantages: stringifyJsonField(normalizeJsonField(advantages)),
       price: parseFloat(String(price)) || 0,
       capacity: parseInt(String(capacity), 10) || 2,
@@ -109,9 +109,9 @@ export const PUT = withAdminAuth(async (request: NextRequest) => {
     const setClauses: string[] = []
     const params: Record<string, unknown> = { id }
 
-    if (name !== undefined) { setClauses.push('name = @name'); params.name = sanitize.text(name) }
-    if (description !== undefined) { setClauses.push('description = @description'); params.description = sanitize.text(description) }
-    if (conditions !== undefined) { setClauses.push('conditions = @conditions'); params.conditions = sanitize.text(conditions) }
+    if (name !== undefined) { setClauses.push('name = @name'); params.name = sanitize.localized(name) }
+    if (description !== undefined) { setClauses.push('description = @description'); params.description = sanitize.localized(description) }
+    if (conditions !== undefined) { setClauses.push('conditions = @conditions'); params.conditions = sanitize.localized(conditions) }
     if (advantages !== undefined) { setClauses.push('advantages = @advantages'); params.advantages = stringifyJsonField(normalizeJsonField(advantages)) }
     if (price !== undefined) {
       const val = parseFloat(String(price))

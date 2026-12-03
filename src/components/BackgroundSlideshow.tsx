@@ -48,6 +48,7 @@ export function BackgroundSlideshow() {
               alt=""
               fill
               sizes="100vw"
+              quality={60}
               priority={idx === 0}
               loading={idx === 0 ? 'eager' : 'lazy'}
               className="object-cover"
