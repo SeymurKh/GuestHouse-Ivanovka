@@ -12,7 +12,10 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const baseArg = process.argv.find((arg) => arg.startsWith('--base='))
 const base = (baseArg ? baseArg.split('=')[1] : 'http://127.0.0.1:3000').replace(/\/$/, '')
 const widths = [480, 828, 1280]
-const concurrency = 3
+// Gentle on the single Next process: warming must not starve real visitors
+// (concurrency 3 measurably slowed image responses during the warm window).
+const concurrency = 1
+const PAUSE_MS = 50
 
 async function fetchOnce(url) {
   const res = await fetch(url, { headers: { accept: 'image/webp' } })
@@ -73,6 +76,7 @@ async function worker() {
       failed += 1
       console.warn('fail', job.src, job.w, error instanceof Error ? error.message : error)
     }
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
   }
 }
 
