@@ -87,7 +87,7 @@ export function Hero({ phone, allRoomImages, currentSlide, setCurrentSlide, room
                 return (
                   <div
                     key={`${item.roomId}-${idx}`}
-                    className={`absolute w-full max-w-md transition-[opacity,transform] duration-1000 ease-in-out ${
+                    className={`absolute w-full max-w-md transition-[opacity,translate,scale] duration-1000 ease-in-out ${
                       isActive
                         ? 'opacity-100 translate-x-0 scale-100'
                         : isPrevious
