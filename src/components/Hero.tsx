@@ -76,7 +76,9 @@ export function Hero({ phone, allRoomImages, currentSlide, setCurrentSlide, room
 
                 // Every slide is absolutely stacked, so all of them count as "in viewport"
                 // and the browser downloaded all photos at once (6 × 1080px on a phone).
-                // Mount only the active slide and its two neighbours.
+                // Only the active slide and its two neighbours are mounted — and they are
+                // loaded eagerly: an off-screen, lazily-loaded slide only starts downloading
+                // when it slides in, which is exactly the visible jump between slides.
                 if (total > 2 && !isActive && !isPrevious && diff !== 1) return null
 
                 const roomData = rooms.find(r => r.id === item.roomId)
@@ -85,7 +87,7 @@ export function Hero({ phone, allRoomImages, currentSlide, setCurrentSlide, room
                 return (
                   <div
                     key={`${item.roomId}-${idx}`}
-                    className={`absolute w-full max-w-md transition-all duration-1000 ease-in-out ${
+                    className={`absolute w-full max-w-md transition-[opacity,transform] duration-1000 ease-in-out ${
                       isActive
                         ? 'opacity-100 translate-x-0 scale-100'
                         : isPrevious
@@ -102,10 +104,10 @@ export function Hero({ phone, allRoomImages, currentSlide, setCurrentSlide, room
                           alt={roomName}
                           fill
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 448px"
-                          quality={50}
+                          quality={70}
                           className="object-cover"
                           priority={idx === 0}
-                          loading={idx === 0 ? "eager" : "lazy"}
+                          loading="eager"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                         <div className="absolute bottom-4 left-4 right-4">

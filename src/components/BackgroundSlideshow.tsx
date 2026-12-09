@@ -32,14 +32,16 @@ export function BackgroundSlideshow() {
 
   if (bgImages.length === 0) return null
 
-  // Keep only the outgoing and the incoming photo mounted: four full-screen layers
-  // cost a lot of GPU memory on phones and made scrolling stutter.
+  // Three layers stay mounted: the outgoing photo (crossfade), the visible one, and the
+  // next one. Mounting only two meant the incoming photo started downloading at the very
+  // moment the fade began — that blank beat is what looked like a "jump".
   const previous = bgImages.length > 1 ? (active - 1 + bgImages.length) % bgImages.length : active
+  const next = bgImages.length > 1 ? (active + 1) % bgImages.length : active
 
   return (
     <div aria-hidden className="fixed -inset-5 z-0">
       {bgImages.map((src, idx) => {
-        if (idx !== active && idx !== previous) return null
+        if (idx !== active && idx !== previous && idx !== next) return null
         // Only the first background competes with LCP; the rest load after the page is ready
         if (idx !== 0 && !ready) return null
         return (
@@ -55,7 +57,9 @@ export function BackgroundSlideshow() {
               sizes="100vw"
               quality={50}
               priority={idx === 0}
-              loading={idx === 0 ? 'eager' : 'lazy'}
+              // Not lazy: the next layer is mounted while still transparent, and it must
+              // already be decoded by the time the crossfade starts.
+              loading="eager"
               className="object-cover"
             />
           </div>
