@@ -10,7 +10,7 @@
 
 | Слой | Технология |
 |------|------------|
-| Фреймворк | Next.js 16 (App Router, Turbopack), `output: "standalone"` |
+| Фреймворк | Next.js 16 (App Router, Turbopack) |
 | Язык | TypeScript |
 | UI | React 19, Tailwind CSS 4, shadcn/ui, lucide-react |
 | База данных | SQLite через `better-sqlite3` (файл `data/guesthouse.db`) |
@@ -37,8 +37,9 @@
 Ключевые особенности:
 
 - **Мультиязычность RU/AZ/EN.** Поля `name`, `description`, `conditions` хранятся как JSON-строка вида `{"ru":"...","az":"...","en":"..."}`. Поля `advantages`, `amenities`, `images` — как JSON-массивы в TEXT. Парсинг/сериализацию см. `src/lib/schema.ts`.
-- **Языковые URL:** `/ru`, `/az`, `/en` (переключатель в шапке — обычные ссылки, выбор запоминается в cookie `lang`). Тексты интерфейса — `src/lib/dictionaries/{ru,az,en}.ts` (RU — источник истины, AZ/EN переводятся только с него). В `<head>` — `canonical` + `hreflang` (ru/az/en/x-default), sitemap содержит все языковые версии. Старые адреса `/rooms/<slug>` отдают 301 на `/ru/rooms/<slug>`.
-- **SEO:** главная и страницы домов рендерятся на сервере (RSC + ISR 5 мин, правки из админки применяются через `revalidatePath`), JSON-LD `LodgingBusiness`/`Hotel`, `robots.txt` разрешает поисковые и ИИ-краулеры, IndexNow-ключ в `public/`.
+- **Языковые URL:** `/ru`, `/az`, `/en` (переключатель в шапке — настоящие ссылки `<a hrefLang>`, выбор запоминается в cookie `lang`). Тексты интерфейса — `src/lib/dictionaries/{ru,az,en}.ts` (RU — источник истины, AZ/EN переводятся только с него). В `<head>` — `canonical` + `hreflang` (ru/az/en/x-default = `/ru`), sitemap содержит все языковые версии.
+- **Роутинг без дублей (`src/middleware.ts`):** `/` отдаёт **301** на `/ru` (посетителю с cookie другого языка — 302 на его локаль), старые адреса `/rooms/<slug>` — **301** на `/<locale>/rooms/<slug>`, всё остальное — честный **404**. Неизвестная локаль (`/foo`) и `/foo/rooms/<slug>` тоже 404: динамический сегмент `[lang]` больше не рендерит RU-версию для любого пути.
+- **SEO:** главная и страницы домов рендерятся на сервере (RSC + ISR 5 мин, правки из админки применяются через `revalidatePath`). Structured data собирается в `src/lib/seo.ts`: на главной — `@graph` из `Organization` + `WebSite` + `LodgingBusiness` (`@id`-связи, `address`, `hasMap`, `checkinTime`/`checkoutTime`, `numberOfRooms`, `priceRange`, `amenityFeature`, `aggregateRating` + `review` из БД, `makesOffer → itemOffered: HotelRoom` с `availability`), на странице дома — `Hotel` (`containedInPlace` → `LodgingBusiness`) + `BreadcrumbList`. `robots.txt` разрешает поисковые и ИИ-краулеры и отдельно `Allow: /api/files/` (фото из админки), IndexNow-ключ в `public/`. OG/Twitter-картинки генерируются в `app/opengraph-image.tsx` (JSON-LD использует реальные фото, а не этот noindex-роут). Базовая защита (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) — в `next.config.ts`.
 - **Фото домиков** живут в `public/images/` (в git). Фото, загруженные через админку, — в `public/uploads/` и отдаются динамически через `/api/files/[filename]` (важно: в продакшене Next.js не отдаёт файлы из `public/`, появившиеся после сборки, поэтому загрузки идут через API-роут).
 - **WAL-режим** включён. Рядом с БД могут лежать `guesthouse.db-wal` и `guesthouse.db-shm` — это нормально.
 
@@ -138,7 +139,7 @@ npm run dev
 | `npm run sync-content` | Синк фото из `content/` + манифест |
 | `npm run seed-translations -- --apply` | Заполнить AZ/EN переводы контента в БД (после — `npm run build` или дождаться ISR 5 мин) |
 | `npm run optimize-images -- --apply` | Пересжать оригиналы фото (max 1920px, mozjpeg q78) |
-| `npm run warm-images` | Прогреть кэш `/_next/image` (640/1080/1920) для всех фото |
+| `npm run warm-images` | Прогреть кэш `/_next/image` (все ширины ладдера 480–1920) для всех фото |
 | `node scripts/smoke-test.mjs [baseUrl]` | Smoke-тест API |
 
 ---
@@ -152,6 +153,7 @@ NEXT_PUBLIC_DEMO_MODE="true"
 ```
 
 Тогда данные берутся из `src/lib/demo-data.ts` (автогенерируемый — не редактировать вручную).
+Публичный контент читается только через `src/lib/content.ts` (`loadSiteData` / `loadRooms` / `loadSettings` / `loadLastModified`), поэтому в демо-режиме SQLite не открывается вообще — включая страницы домов и `sitemap.xml`.
 
 После правок контента через админку обновляйте демо-данные:
 

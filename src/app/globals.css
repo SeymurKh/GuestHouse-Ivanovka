@@ -195,3 +195,12 @@ nextjs-portal {
     transition: none;
   }
 }
+
+/* No JavaScript (older crawlers, text browsers, JS disabled): reveal-on-scroll must
+   not hide the content — the sections are in the HTML and should stay readable. */
+@media (scripting: none) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}

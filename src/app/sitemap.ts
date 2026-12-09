@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { getLastModified, getRooms } from '@/lib/data'
+import { loadLastModified, loadRooms } from '@/lib/content'
 import { locales } from '@/lib/dictionaries'
 
 const SITE_URL = 'https://roomguesthouse.com'
@@ -20,9 +20,9 @@ function toDate(value?: string): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const siteLastModified = getLastModified()
-  const rooms = getRooms().filter((room) => room.slug)
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const siteLastModified = await loadLastModified()
+  const rooms = (await loadRooms()).filter((room) => room.slug)
 
   const home = locales.map((lang) => ({
     url: `${SITE_URL}/${lang}`,

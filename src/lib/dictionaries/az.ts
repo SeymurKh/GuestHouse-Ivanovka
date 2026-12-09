@@ -6,6 +6,7 @@ export const az = {
     title: 'ROOM Guest Houses — İvanovkada qonaq evləri, İsmayıllı',
     description:
       'İvanovka qəsəbəsində (İsmayıllı, Azərbaycan) ROOM qonaq evləri: hovuz, sauna, cakuzi, teras, səhər yeməyi və parkinq. Şəxsi ərazi, onlayn və WhatsApp ilə rezervasiya.',
+    locality: 'İvanovka, İsmayıllı',
   },
   nav: {
     rooms: 'Yerləşmə',
@@ -17,6 +18,8 @@ export const az = {
     location: 'Azərbaycan, İsmayıllı',
     title1: 'ROOM',
     title2: 'Guest Houses',
+    // Visible H1 suffix: carries the main search phrase without changing the brand block.
+    h1Suffix: 'İvanovkada qonaq evləri, İsmayıllı',
     subtitle: 'İsmayıllının qoynunda rahat qonaq evləri.',
     description:
       'Sakitlik, rahatlıq və şəhərdən uzaq istirahət atmosferinə qərq olun. Burada təbiət, məxfilik və rahatlıq bir məkanda birləşir — ailələr, dostlar və şəhərdən uzaq sakit həftəsonları üçün idealdır.',
@@ -69,6 +72,14 @@ export const az = {
   },
   footer: {
     rights: 'Bütün hüquqlar qorunur',
+  },
+  breadcrumbs: {
+    home: 'Ana səhifə',
+  },
+  notFound: {
+    title: 'Səhifə tapılmadı',
+    description: 'Səhifə köçürülmüş və ya silinmiş ola bilər. Ana səhifəyə qayıdın və ev seçin.',
+    back: 'Ana səhifəyə',
   },
   loading: 'Yüklənir...',
   admin: {

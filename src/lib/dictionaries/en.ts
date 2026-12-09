@@ -6,6 +6,7 @@ export const en = {
     title: 'ROOM Guest Houses — guest houses in Ivanovka, Ismayilli',
     description:
       'ROOM guest houses in Ivanovka (Ismayilli, Azerbaijan): pool, sauna, hot tub, terrace, breakfast and parking. Private grounds, booking online and via WhatsApp.',
+    locality: 'Ivanovka, Ismayilli',
   },
   nav: {
     rooms: 'Accommodation',
@@ -17,6 +18,8 @@ export const en = {
     location: 'Azerbaijan, Ismayilli',
     title1: 'ROOM',
     title2: 'Guest Houses',
+    // Visible H1 suffix: carries the main search phrase without changing the brand block.
+    h1Suffix: 'Guest houses in Ivanovka, Ismayilli',
     subtitle: 'Cosy guest houses in the heart of Ismayilli nature.',
     description:
       'Step into calm, comfort and countryside living. Nature, privacy and comfort come together here — ideal for families, friends and quiet weekends away from the city.',
@@ -69,6 +72,14 @@ export const en = {
   },
   footer: {
     rights: 'All rights reserved',
+  },
+  breadcrumbs: {
+    home: 'Home',
+  },
+  notFound: {
+    title: 'Page not found',
+    description: 'The page may have been moved or deleted. Go back to the home page and pick a house.',
+    back: 'Back to home',
   },
   loading: 'Loading...',
   admin: {

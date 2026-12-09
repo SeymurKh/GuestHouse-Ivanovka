@@ -2,13 +2,12 @@ import { RoomGallery } from '@/components/RoomGallery'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { ArrowLeft, Check, MapPin, Users } from 'lucide-react'
-import { getRooms, getSettings } from '@/lib/data'
+import { ArrowLeft, Check, ChevronRight, MapPin, Users } from 'lucide-react'
 import { getDictionary, isLocale, locales, type Locale } from '@/lib/dictionaries'
+import { loadRooms, loadSettings } from '@/lib/content'
 import { getLocalizedValue } from '@/lib/localize'
 import { parseImages, parseLocalizedAdvantages, parseLocalizedAmenities } from '@/lib/parse'
-
-const SITE_URL = 'https://roomguesthouse.com'
+import { buildRoomPageGraph, SITE_URL } from '@/lib/seo'
 
 export const revalidate = 300
 
@@ -26,7 +25,7 @@ const roomAlternates = (slug: string) => ({
 })
 
 export async function generateStaticParams() {
-  const rooms = getRooms().filter((room) => room.slug)
+  const rooms = (await loadRooms()).filter((room) => room.slug)
   return locales.flatMap((lang) =>
     rooms.map((room) => ({ lang, slug: room.slug as string }))
   )
@@ -34,23 +33,29 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: RoomPageProps): Promise<Metadata> {
   const { lang, slug } = await params
-  const locale: Locale = isLocale(lang) ? lang : 'ru'
-  const room = getRooms().find((item) => item.slug === slug)
+  // Same guard as the landing page: /anything/rooms/<slug> must 404, not serve RU.
+  if (!isLocale(lang)) notFound()
+  const locale: Locale = lang
+  const room = (await loadRooms()).find((item) => item.slug === slug)
   if (!room) return { title: 'Not found' }
 
   const name = getLocalizedValue(room.name, locale, 'Guest House')
   const description = getLocalizedValue(room.description, locale, '').slice(0, 300)
   const image = parseImages(room.images)[0]
+  const dict = getDictionary(locale)
+  // Absolute title: the metadata template would append the brand and push the
+  // location (the part that matches local searches) out of the visible snippet.
+  const title = `${name} — ${room.price} AZN · ${dict.seo.locality}`
 
   return {
-    title: `${name} — ${room.price} AZN`,
+    title: { absolute: title },
     description,
     alternates: {
       canonical: `/${locale}/rooms/${slug}`,
       ...roomAlternates(slug),
     },
     openGraph: {
-      title: `${name} — ${room.price} AZN`,
+      title,
       description,
       url: `${SITE_URL}/${locale}/rooms/${slug}`,
       images: image ? [image] : undefined,
@@ -58,7 +63,7 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${name} — ${room.price} AZN`,
+      title,
       description,
       images: image ? [image] : undefined,
     },
@@ -67,12 +72,13 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
 
 export default async function RoomPage({ params }: RoomPageProps) {
   const { lang, slug } = await params
-  const locale: Locale = isLocale(lang) ? lang : 'ru'
-  const room = getRooms().find((item) => item.slug === slug)
+  if (!isLocale(lang)) notFound()
+  const locale: Locale = lang
+  const room = (await loadRooms()).find((item) => item.slug === slug)
   if (!room) notFound()
 
   const dict = getDictionary(locale)
-  const settings = getSettings()
+  const settings = await loadSettings()
   const name = getLocalizedValue(room.name, locale, 'Guest House')
   const description = getLocalizedValue(room.description, locale, '')
   const conditions = getLocalizedValue(room.conditions, locale, '')
@@ -81,35 +87,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
   const images = parseImages(room.images)
   const whatsapp = `https://wa.me/${settings.phone.replace(/[^0-9]/g, '')}`
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Hotel',
-    name,
-    description,
-    url: `${SITE_URL}/${locale}/rooms/${slug}`,
-    inLanguage: locale,
-    image: images.slice(0, 6).map((src) => `${SITE_URL}${src}`),
-    telephone: settings.phone,
-    email: settings.email || undefined,
-    priceRange: `${room.price} AZN`,
-    address: {
-      '@type': 'PostalAddress',
-      addressCountry: 'AZ',
-      addressRegion: 'İsmayıllı',
-      addressLocality: 'İvanovka',
-    },
-    amenityFeature: amenities.map((amenity) => ({
-      '@type': 'LocationFeatureSpecification',
-      name: amenity,
-      value: true,
-    })),
-    makesOffer: {
-      '@type': 'Offer',
-      price: room.price,
-      priceCurrency: 'AZN',
-      url: room.bookingUrl || `${SITE_URL}/${locale}/rooms/${slug}`,
-    },
-  }
+  const jsonLd = buildRoomPageGraph(room, locale, settings)
 
   return (
     <main className="min-h-screen bg-[#1b1208] text-white">
@@ -118,12 +96,19 @@ export default async function RoomPage({ params }: RoomPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <div className="container mx-auto max-w-5xl px-4 py-8">
-        <Link
-          href={`/${locale}`}
-          className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white"
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-2 text-sm text-white/70"
         >
-          <ArrowLeft className="w-4 h-4" /> ROOM Guest Houses
-        </Link>
+          <Link
+            href={`/${locale}`}
+            className="inline-flex items-center gap-2 transition-colors hover:text-white"
+          >
+            <ArrowLeft className="w-4 h-4" /> {dict.breadcrumbs.home}
+          </Link>
+          <ChevronRight className="w-3 h-3 text-white/40" aria-hidden />
+          <span className="text-white/90">{name}</span>
+        </nav>
 
         <h1 className="mt-4 text-3xl md:text-4xl font-bold text-[#b8ad9a]">{name}</h1>
 

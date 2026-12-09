@@ -22,7 +22,10 @@ export default function robots(): MetadataRoute.Robots {
           'CCBot',
           'Amazonbot',
         ],
-        allow: '/',
+        // Runtime uploads are served by /api/files/<name>. Google resolves the most
+        // specific rule, so this allow keeps admin-uploaded photos indexable while
+        // the rest of the API stays closed.
+        allow: ['/', '/api/files/'],
         disallow: ['/api/'],
       },
     ],

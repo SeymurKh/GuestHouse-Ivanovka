@@ -11,6 +11,13 @@ export function useScrollReveal(active: boolean) {
     const elements = document.querySelectorAll<HTMLElement>('[data-reveal]')
     if (elements.length === 0) return
 
+    // Older browsers (and anything without IntersectionObserver) get the content
+    // immediately instead of leaving it at opacity: 0.
+    if (typeof IntersectionObserver === 'undefined') {
+      elements.forEach((el) => el.classList.add('is-visible'))
+      return
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {

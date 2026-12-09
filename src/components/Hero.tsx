@@ -32,9 +32,15 @@ export function Hero({ phone, allRoomImages, currentSlide, setCurrentSlide, room
               <Trees className="w-3 h-3 mr-1" />
               {t.hero.location}
             </Badge>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-tight text-[#b8ad9a]">
-              {t.hero.title1}<br />
-              <span>{t.hero.title2}</span>
+            <h1 className="text-[#b8ad9a]">
+              <span className="block text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
+                {t.hero.title1}<br />
+                {t.hero.title2}
+              </span>
+              {/* Keyword line inside the H1: the brand alone gives search engines nothing to match. */}
+              <span className="mt-3 block text-base sm:text-lg font-semibold text-[#cccbca]">
+                {t.hero.h1Suffix}
+              </span>
             </h1>
             <p className="text-xl md:text-2xl font-medium text-white/90 max-w-lg">
               {t.hero.subtitle}

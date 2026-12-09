@@ -41,6 +41,7 @@ const demoRooms = rooms.map((row) => ({
   amenities: parseJson(row.amenities, []),
   images: parseJson(row.images, []),
   bookingUrl: row.bookingUrl || '',
+  slug: row.slug || '',
   isAvailable: Boolean(row.isAvailable),
 }))
 

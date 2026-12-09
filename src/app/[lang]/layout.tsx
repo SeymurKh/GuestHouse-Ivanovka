@@ -1,10 +1,18 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Montserrat } from 'next/font/google'
 import '../globals.css'
 import { Providers } from '@/components/Providers'
 import { getDictionary, isLocale, locales, type Locale } from '@/lib/dictionaries'
 
 const SITE_URL = 'https://roomguesthouse.com'
+
+// Matches the page-wide overlay colour used by the landing (background slideshow + gradient).
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#261A0B',
+  colorScheme: 'dark',
+}
 
 const montserrat = Montserrat({
   variable: '--font-montserrat',

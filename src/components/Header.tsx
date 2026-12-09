@@ -1,6 +1,8 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Menu, X } from 'lucide-react'
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon'
@@ -17,6 +19,11 @@ interface HeaderProps {
 }
 export function Header({ phone, rooms, mobileMenuOpen, setMobileMenuOpen }: HeaderProps) {
   const { lang, setLang, t } = useLanguage()
+  const pathname = usePathname() ?? '/'
+  // Language switcher renders real anchors: crawlers can follow /ru → /az → /en,
+  // while the click handler keeps the instant client-side switch.
+  const rest = pathname.replace(/^\/(ru|az|en)(?=\/|$)/, '')
+  const localeHref = (code: string) => `/${code}${rest}`
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-black/60 backdrop-blur-md border-b border-white/10">
@@ -36,24 +43,31 @@ export function Header({ phone, rooms, mobileMenuOpen, setMobileMenuOpen }: Head
           {/* Language Flags */}
           <div className="flex items-center gap-1">
             {languages.map((l) => (
-              <button
+              <Link
                 key={l.code}
-                onClick={() => setLang(l.code)}
+                href={localeHref(l.code)}
+                hrefLang={l.code}
                 title={l.name}
+                aria-label={l.name}
+                onClick={(event) => {
+                  // Keep the cookie + instant switch; the href is the crawlable fallback.
+                  event.preventDefault()
+                  setLang(l.code)
+                }}
                 className={`w-7 h-5 rounded overflow-hidden transition-all ${
-                  lang === l.code 
-                    ? 'ring-2 ring-primary ring-offset-1 ring-offset-black' 
+                  lang === l.code
+                    ? 'ring-2 ring-primary ring-offset-1 ring-offset-black'
                     : 'opacity-60 hover:opacity-100'
                 }`}
               >
-                <Image 
-                  src={l.flag} 
-                  alt={l.name} 
-                  width={28} 
-                  height={20} 
+                <Image
+                  src={l.flag}
+                  alt={l.name}
+                  width={28}
+                  height={20}
                   className="w-full h-full object-cover"
                 />
-              </button>
+              </Link>
             ))}
           </div>
 
